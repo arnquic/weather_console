@@ -142,19 +142,11 @@ void setRedrawFlag() {
 
 void drawStaticElements() {
   display.fillScreen(COLOR_BACKGROUND);
-  
-  // Draw navigation bar (no title bar anymore)
   drawNavBar();
-  
-  // Draw graph frame
-  int graphY = TITLE_HEIGHT + NAV_HEIGHT + GRAPH_MARGIN;
-  int graphHeight = SCREEN_HEIGHT - graphY - GRAPH_MARGIN;
-  int graphWidth = SCREEN_WIDTH - 2 * GRAPH_MARGIN;
-  display.drawRect(GRAPH_MARGIN, graphY, graphWidth, graphHeight, COLOR_TEXT);
 }
 
 void drawNavBar() {
-  display.fillRect(0, TITLE_HEIGHT, SCREEN_WIDTH, NAV_HEIGHT, COLOR_NAV_BG);
+  display.fillRect(0, TITLE_HEIGHT, SCREEN_WIDTH, NAV_HEIGHT, COLOR_BACKGROUND);
 
   if(drawerOpen) {
     drawCloseIcon();
@@ -162,40 +154,41 @@ void drawNavBar() {
     drawHamburgerIcon();
   }
 
-  display.setTextSize(2);
+  const int baseline = 33;
 
   if(currentScreen == SCREEN_SETTINGS) {
-    display.setTextColor(COLOR_TEXT);
-    display.setCursor(ICON_TAP_WIDTH, (NAV_HEIGHT - 16) / 2);
-    display.print("Settings");
+    drawText("Settings", ICON_TAP_WIDTH, baseline, &FreeSans12pt7b, COLOR_TEXT);
     return;
   }
 
   if(currentScreen == SCREEN_DASHBOARD) {
-    display.setTextColor(COLOR_TEXT);
-    display.setCursor(ICON_TAP_WIDTH, (NAV_HEIGHT - 16) / 2);
-    display.print("Dashboard");
+    drawText("Dashboard", ICON_TAP_WIDTH, baseline, &FreeSans12pt7b, COLOR_TEXT);
     return;
   }
 
-  uint16_t accentColor = getViewColor(currentView);
   String unit = getViewUnit(currentView);
   float avgValue;
   getAverageValue(&avgValue);
   float displayAvg = convertForCurrentView(currentView, avgValue);
 
-  String label = String(getViewLabel(currentView)) + "  " +
-                 String(displayAvg, 1) + " " + unit + " avg";
+  int titleWidth = drawText(getViewLabel(currentView), ICON_TAP_WIDTH, baseline,
+                            &FreeSans12pt7b, COLOR_TEXT);
+  drawText(String(displayAvg, 1) + " " + unit + " avg",
+           ICON_TAP_WIDTH + titleWidth + 12, baseline, &FreeSans9pt7b, COLOR_MUTED);
 
-  display.setTextColor(accentColor);
-  display.setCursor(ICON_TAP_WIDTH, (NAV_HEIGHT - 16) / 2);
-  display.print(label);
+  // Zoom count, only while zoomed in
+  int dataCount = getDataCount();
+  int zoomLevel = getZoomLevel();
+  if(dataCount > 0 && zoomLevel < dataCount) {
+    drawText(String(min(zoomLevel, dataCount)) + "/" + String(dataCount),
+             SCREEN_WIDTH - 20, baseline, &FreeSans9pt7b, COLOR_MUTED, ALIGN_RIGHT);
+  }
 }
 
 void drawHamburgerIcon() {
   for(int i = 0; i < 3; i++) {
     int barY = ICON_Y + i * (ICON_BAR_HEIGHT + ICON_BAR_GAP);
-    display.fillRect(ICON_MARGIN, barY, ICON_SIZE, ICON_BAR_HEIGHT, COLOR_TEXT);
+    display.fillRoundRect(ICON_MARGIN, barY, ICON_SIZE, ICON_BAR_HEIGHT, 2, COLOR_TEXT);
   }
 }
 
