@@ -2,6 +2,11 @@
 #include "data_manager.h"
 #include "settings_manager.h"
 
+#include <Fonts/FreeSans9pt7b.h>
+#include <Fonts/FreeSans12pt7b.h>
+#include <Fonts/FreeSansBold18pt7b.h>
+#include <Fonts/FreeSansBold24pt7b.h>
+
 GigaDisplay_GFX display;
 Arduino_GigaDisplayTouch touchDetector;
 
@@ -16,6 +21,39 @@ static int initialDistance = 0;
 static int initialZoomLevel = 0;
 static int initialPanX = 0;
 static int initialOffset = 0;
+
+enum TextAlign { ALIGN_LEFT, ALIGN_CENTER, ALIGN_RIGHT };
+
+// Width in pixels of the visible text when drawn in `font`.
+static int textWidth(const String& text, const GFXfont* font) {
+  int16_t x1, y1;
+  uint16_t w, h;
+  display.setFont(font);
+  display.getTextBounds(text, 0, 0, &x1, &y1, &w, &h);
+  display.setFont();
+  return w;
+}
+
+// Draws `text` with its baseline at baselineY. `x` is the left edge, center,
+// or right edge of the visible text depending on `align`. Returns the width.
+// Does not clear anything behind the text; callers clear their region first.
+static int drawText(const String& text, int x, int baselineY, const GFXfont* font,
+                    uint16_t color, TextAlign align = ALIGN_LEFT) {
+  int16_t x1, y1;
+  uint16_t w, h;
+  display.setFont(font);
+  display.getTextBounds(text, 0, 0, &x1, &y1, &w, &h);
+
+  int left = x - x1;
+  if(align == ALIGN_CENTER) left = x - (int)w / 2 - x1;
+  else if(align == ALIGN_RIGHT) left = x - (int)w - x1;
+
+  display.setTextColor(color);
+  display.setCursor(left, baselineY);
+  display.print(text);
+  display.setFont();
+  return w;
+}
 
 static uint16_t getViewColor(ViewMode view) {
   switch(view) {

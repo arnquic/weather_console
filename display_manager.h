@@ -34,16 +34,23 @@
 // Dashboard screen
 #define DASHBOARD_CARD_GAP 20
 
-// Colors
-#define COLOR_BACKGROUND 0x0000
+// Colors (RGB565)
+#define COLOR_BACKGROUND 0x10A3        // #10151C
+#define COLOR_SURFACE 0x1905           // #1A212B
+#define COLOR_SURFACE_ACTIVE 0x2167    // #252E3B
+#define COLOR_GRID 0x2146              // #222B36
+#define COLOR_TEXT 0xE75E              // #E6EAF0
+#define COLOR_MUTED 0x8CB4             // #8A94A3
+#define COLOR_TEMP_LINE 0xFBCC         // #FF7A66
+#define COLOR_HUMIDITY_LINE 0x3E96     // #3FD0B5
+#define COLOR_PRESSURE_LINE 0x6D5F     // #6CA8FF
+#define COLOR_PILL_ACTIVE 0x6D5F       // selected pill / active Dashboard+Settings accent
+
+// Legacy colors, removed once every screen is migrated
 #define COLOR_TITLE_BG 0x001F
 #define COLOR_NAV_BG 0x4208
 #define COLOR_BUTTON_BG 0x528A
 #define COLOR_BUTTON_ACTIVE 0x001F
-#define COLOR_TEMP_LINE 0xF800
-#define COLOR_HUMIDITY_LINE 0x07E0
-#define COLOR_PRESSURE_LINE 0x07FF
-#define COLOR_TEXT 0xFFFF
 #define COLOR_NAV_ACTIVE 0xFFE0
 
 // View modes
