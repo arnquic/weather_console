@@ -397,26 +397,36 @@ void drawDashboardScreen() {
   display.drawRect(GRAPH_MARGIN, graphY, graphWidth, graphHeight, COLOR_TEXT);
 }
 
+// 3px line: the segment plus copies shifted one pixel in each axis direction.
+static void drawThickLine(int x1, int y1, int x2, int y2, uint16_t color) {
+  display.drawLine(x1, y1, x2, y2, color);
+  display.drawLine(x1 - 1, y1, x2 - 1, y2, color);
+  display.drawLine(x1 + 1, y1, x2 + 1, y2, color);
+  display.drawLine(x1, y1 - 1, x2, y2 - 1, color);
+  display.drawLine(x1, y1 + 1, x2, y2 + 1, color);
+}
+
 void drawGraph() {
   int graphY = TITLE_HEIGHT + NAV_HEIGHT + GRAPH_MARGIN;
   int graphHeight = SCREEN_HEIGHT - graphY - GRAPH_MARGIN;
   int graphWidth = SCREEN_WIDTH - 2 * GRAPH_MARGIN;
-  
-  // Clear graph area
-  display.fillRect(GRAPH_MARGIN + 1, graphY + 1, 
-                   graphWidth - 2, graphHeight - 2, COLOR_BACKGROUND);
-  
+
+  // Gridlines sit 8px inside the content region; min and max map onto them.
+  int plotTop = graphY + 8;
+  int plotBottom = graphY + graphHeight - 8;
+
+  // Clear the whole content region (covers the left strip and drawer leftovers)
+  display.fillRect(0, graphY, SCREEN_WIDTH, graphHeight, COLOR_BACKGROUND);
+
   int dataCount = getDataCount();
-  
+
   // If no data yet, show waiting message
   if(dataCount == 0) {
-    display.setTextSize(2);
-    display.setTextColor(COLOR_TEXT);
-    display.setCursor(SCREEN_WIDTH / 2 - 100, SCREEN_HEIGHT / 2);
-    display.print("Waiting for data...");
+    drawText("Waiting for data...", SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2,
+             &FreeSans12pt7b, COLOR_MUTED, ALIGN_CENTER);
     return;
   }
-  
+
   // Get data for current view
   float* data;
   switch(currentView) {
@@ -432,19 +442,19 @@ void drawGraph() {
   }
   uint16_t lineColor = getViewColor(currentView);
   String unit = getViewUnit(currentView);
-  
+
   // Use zoom level instead of all data
   int zoomLevel = getZoomLevel();
   int viewOffset = getViewOffset();
   int pointsToPlot = min(zoomLevel, dataCount);
-  
+
   float xStep = (float)graphWidth / (pointsToPlot - 1);
   if(pointsToPlot == 1) xStep = 0;
-  
+
   float minValue, maxValue;
   getMinMaxValues(&minValue, &maxValue);
   float valueRange = maxValue - minValue;
-  
+
   // Calculate starting index based on zoom and offset
   int startIdx;
   if(dataCount <= getMaxPoints()) {
@@ -453,64 +463,54 @@ void drawGraph() {
     int currentIndex = getCurrentIndex();
     startIdx = (currentIndex - zoomLevel - viewOffset + getMaxPoints()) % getMaxPoints();
   }
-  
+
+  // Gridlines with min/max labels
+  display.fillRect(GRAPH_MARGIN, plotTop - 1, graphWidth, 2, COLOR_GRID);
+  display.fillRect(GRAPH_MARGIN, plotBottom - 1, graphWidth, 2, COLOR_GRID);
+  drawText(String(convertForCurrentView(currentView, maxValue), 1),
+           GRAPH_MARGIN + graphWidth - 6, plotTop - 5, &FreeSans9pt7b, COLOR_MUTED, ALIGN_RIGHT);
+  drawText(String(convertForCurrentView(currentView, minValue), 1),
+           GRAPH_MARGIN + graphWidth - 6, plotBottom - 5, &FreeSans9pt7b, COLOR_MUTED, ALIGN_RIGHT);
+
   // Draw lines between points
+  int lastX = GRAPH_MARGIN;
+  int lastY = plotBottom;
   if(valueRange > 0.001 && pointsToPlot > 1) {
     for(int i = 1; i < pointsToPlot; i++) {
       int idx1 = (startIdx + i - 1) % getMaxPoints();
       int idx2 = (startIdx + i) % getMaxPoints();
-      
+
       int x1 = GRAPH_MARGIN + (i - 1) * xStep;
       int x2 = GRAPH_MARGIN + i * xStep;
-      
-      int y1 = graphY + graphHeight - 
-               ((data[idx1] - minValue) / valueRange * (graphHeight - 2));
-      int y2 = graphY + graphHeight - 
-               ((data[idx2] - minValue) / valueRange * (graphHeight - 2));
-      
-      y1 = constrain(y1, graphY + 1, graphY + graphHeight - 1);
-      y2 = constrain(y2, graphY + 1, graphY + graphHeight - 1);
-      
-      display.drawLine(x1, y1, x2, y2, lineColor);
+
+      int y1 = plotBottom - ((data[idx1] - minValue) / valueRange * (plotBottom - plotTop));
+      int y2 = plotBottom - ((data[idx2] - minValue) / valueRange * (plotBottom - plotTop));
+
+      y1 = constrain(y1, plotTop, plotBottom);
+      y2 = constrain(y2, plotTop, plotBottom);
+
+      drawThickLine(x1, y1, x2, y2, lineColor);
+      lastX = x2;
+      lastY = y2;
     }
   } else if(pointsToPlot == 1) {
     int idx = startIdx;
-    int x = GRAPH_MARGIN;
-    int y = graphY + graphHeight - 
-            ((data[idx] - minValue) / (valueRange > 0.001 ? valueRange : 1) * (graphHeight - 2));
-    y = constrain(y, graphY + 1, graphY + graphHeight - 1);
-    display.fillCircle(x, y, 3, lineColor);
+    lastY = plotBottom - ((data[idx] - minValue) / (valueRange > 0.001 ? valueRange : 1) * (plotBottom - plotTop));
+    lastY = constrain(lastY, plotTop, plotBottom);
   }
 
-  // Restore graph border in case a line/point touched the edge pixels
-  display.drawRect(GRAPH_MARGIN, graphY, graphWidth, graphHeight, COLOR_TEXT);
+  // Marker on the latest visible point
+  if(valueRange > 0.001 || pointsToPlot == 1) {
+    display.fillCircle(lastX, lastY, 8, COLOR_BACKGROUND);
+    display.fillCircle(lastX, lastY, 5, lineColor);
+  }
 
-  // Draw Y-axis labels
-  display.fillRect(0, graphY, GRAPH_MARGIN, graphHeight, COLOR_BACKGROUND);
-  display.setTextSize(1);
-  display.setTextColor(COLOR_TEXT);
-  display.setCursor(5, graphY);
-  display.print(String(convertForCurrentView(currentView, maxValue), 1));
-  display.setCursor(5, graphY + graphHeight - 10);
-  display.print(String(convertForCurrentView(currentView, minValue), 1));
-
-  // Display current value (rightmost visible point)
+  // Display current value (rightmost visible point) with its unit
   int latestIdx = (startIdx + pointsToPlot - 1) % getMaxPoints();
-  display.setTextSize(3);
-  display.setCursor(GRAPH_MARGIN + 10, graphY + 10);
-  display.setTextColor(lineColor);
-  display.print(String(convertForCurrentView(currentView, data[latestIdx]), 1) + " " + unit);
-  
-  // Show zoom indicator if zoomed
-  if(zoomLevel < dataCount) {
-    display.setTextSize(1);
-    display.setTextColor(COLOR_TEXT);
-    display.setCursor(SCREEN_WIDTH - 100, graphY + 10);
-    display.print("Zoom: ");
-    display.print(pointsToPlot);
-    display.print("/");
-    display.print(dataCount);
-  }
+  int valueWidth = drawText(String(convertForCurrentView(currentView, data[latestIdx]), 1),
+                            GRAPH_MARGIN + 14, graphY + 50, &FreeSansBold24pt7b, lineColor);
+  drawText(unit, GRAPH_MARGIN + 14 + valueWidth + 4, graphY + 50,
+           &FreeSans12pt7b, COLOR_MUTED);
 }
 
 int calculateDistance(int x1, int y1, int x2, int y2) {
