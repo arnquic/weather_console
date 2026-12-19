@@ -309,7 +309,7 @@ void drawSettingsScreen() {
   int graphHeight = SCREEN_HEIGHT - graphY - GRAPH_MARGIN;
 
   // Clear the whole content region (covers the left strip and drawer leftovers)
-  display.fillRect(0, graphY, SCREEN_WIDTH, graphHeight, COLOR_BACKGROUND);
+  display.fillRect(0, TITLE_HEIGHT + NAV_HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT - (TITLE_HEIGHT + NAV_HEIGHT), COLOR_BACKGROUND);
 
   SettingRow rows[3];
   getSettingRows(rows);
@@ -342,7 +342,7 @@ void drawDashboardScreen() {
   int graphWidth = SCREEN_WIDTH - 2 * GRAPH_MARGIN;
 
   // Clear the whole content region (covers the left strip and drawer leftovers)
-  display.fillRect(0, graphY, SCREEN_WIDTH, graphHeight, COLOR_BACKGROUND);
+  display.fillRect(0, TITLE_HEIGHT + NAV_HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT - (TITLE_HEIGHT + NAV_HEIGHT), COLOR_BACKGROUND);
 
   if(getDataCount() == 0) {
     drawText("Waiting for data...", SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2,
@@ -408,7 +408,7 @@ void drawGraph() {
   int plotBottom = graphY + graphHeight - 8;
 
   // Clear the whole content region (covers the left strip and drawer leftovers)
-  display.fillRect(0, graphY, SCREEN_WIDTH, graphHeight, COLOR_BACKGROUND);
+  display.fillRect(0, TITLE_HEIGHT + NAV_HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT - (TITLE_HEIGHT + NAV_HEIGHT), COLOR_BACKGROUND);
 
   int dataCount = getDataCount();
 
