@@ -307,13 +307,9 @@ static void getSettingRows(SettingRow rows[3]) {
 void drawSettingsScreen() {
   int graphY = TITLE_HEIGHT + NAV_HEIGHT + GRAPH_MARGIN;
   int graphHeight = SCREEN_HEIGHT - graphY - GRAPH_MARGIN;
-  int graphWidth = SCREEN_WIDTH - 2 * GRAPH_MARGIN;
 
-  // Clear settings area, including the margin strip to the left of the
-  // frame (the drawer paints all the way to x=0, wider than GRAPH_MARGIN).
-  display.fillRect(0, graphY, GRAPH_MARGIN, graphHeight, COLOR_BACKGROUND);
-  display.fillRect(GRAPH_MARGIN + 1, graphY + 1,
-                   graphWidth - 2, graphHeight - 2, COLOR_BACKGROUND);
+  // Clear the whole content region (covers the left strip and drawer leftovers)
+  display.fillRect(0, graphY, SCREEN_WIDTH, graphHeight, COLOR_BACKGROUND);
 
   SettingRow rows[3];
   getSettingRows(rows);
@@ -321,10 +317,7 @@ void drawSettingsScreen() {
   for(int r = 0; r < 3; r++) {
     int rowTop = graphY + r * SETTINGS_ROW_HEIGHT;
 
-    display.setTextSize(2);
-    display.setTextColor(COLOR_TEXT);
-    display.setCursor(GRAPH_MARGIN + 20, rowTop + 20);
-    display.print(rows[r].label);
+    drawText(rows[r].label, GRAPH_MARGIN + 20, rowTop + 34, &FreeSans12pt7b, COLOR_TEXT);
 
     int buttonY = rowTop + SETTINGS_BUTTON_Y_OFFSET;
 
@@ -333,20 +326,14 @@ void drawSettingsScreen() {
                     i * (SETTINGS_BUTTON_WIDTH + SETTINGS_BUTTON_GAP);
       bool active = (i == rows[r].currentIndex);
 
-      display.fillRoundRect(buttonX, buttonY, SETTINGS_BUTTON_WIDTH, SETTINGS_BUTTON_HEIGHT, 8,
-                             active ? COLOR_BUTTON_ACTIVE : COLOR_BUTTON_BG);
-      display.drawRoundRect(buttonX, buttonY, SETTINGS_BUTTON_WIDTH, SETTINGS_BUTTON_HEIGHT, 8,
-                             active ? COLOR_NAV_ACTIVE : COLOR_TEXT);
+      display.fillRoundRect(buttonX, buttonY, SETTINGS_BUTTON_WIDTH, SETTINGS_BUTTON_HEIGHT,
+                            SETTINGS_BUTTON_HEIGHT / 2,
+                            active ? COLOR_PILL_ACTIVE : COLOR_SURFACE);
 
-      display.setTextSize(2);
-      display.setTextColor(active ? COLOR_NAV_ACTIVE : COLOR_TEXT);
-      display.setCursor(buttonX + 20, buttonY + 17);
-      display.print(rows[r].options[i]);
+      drawText(rows[r].options[i], buttonX + SETTINGS_BUTTON_WIDTH / 2, buttonY + 32,
+               &FreeSans12pt7b, active ? COLOR_BACKGROUND : COLOR_MUTED, ALIGN_CENTER);
     }
   }
-
-  // Restore frame border in case anything touched the edge pixels
-  display.drawRect(GRAPH_MARGIN, graphY, graphWidth, graphHeight, COLOR_TEXT);
 }
 
 void drawDashboardScreen() {
@@ -354,18 +341,12 @@ void drawDashboardScreen() {
   int graphHeight = SCREEN_HEIGHT - graphY - GRAPH_MARGIN;
   int graphWidth = SCREEN_WIDTH - 2 * GRAPH_MARGIN;
 
-  // Clear dashboard area, including the margin strip to the left of the
-  // frame (the drawer paints all the way to x=0, wider than GRAPH_MARGIN).
-  display.fillRect(0, graphY, GRAPH_MARGIN, graphHeight, COLOR_BACKGROUND);
-  display.fillRect(GRAPH_MARGIN + 1, graphY + 1,
-                   graphWidth - 2, graphHeight - 2, COLOR_BACKGROUND);
+  // Clear the whole content region (covers the left strip and drawer leftovers)
+  display.fillRect(0, graphY, SCREEN_WIDTH, graphHeight, COLOR_BACKGROUND);
 
   if(getDataCount() == 0) {
-    display.setTextSize(2);
-    display.setTextColor(COLOR_TEXT);
-    display.setCursor(SCREEN_WIDTH / 2 - 100, SCREEN_HEIGHT / 2);
-    display.print("Waiting for data...");
-    display.drawRect(GRAPH_MARGIN, graphY, graphWidth, graphHeight, COLOR_TEXT);
+    drawText("Waiting for data...", SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2,
+             &FreeSans12pt7b, COLOR_MUTED, ALIGN_CENTER);
     return;
   }
 
@@ -385,26 +366,27 @@ void drawDashboardScreen() {
     int cardX = cardsLeft + i * (cardWidth + DASHBOARD_CARD_GAP);
     uint16_t accentColor = getViewColor(views[i]);
 
-    display.drawRoundRect(cardX, cardTop, cardWidth, cardHeight, 8, accentColor);
+    display.fillRoundRect(cardX, cardTop, cardWidth, cardHeight, 12, COLOR_SURFACE);
 
-    display.setTextSize(2);
-    display.setTextColor(COLOR_TEXT);
-    display.setCursor(cardX + 20, cardTop + 20);
-    display.print(getViewLabel(views[i]));
+    display.fillCircle(cardX + 26, cardTop + 32, 5, accentColor);
+    drawText(getViewLabel(views[i]), cardX + 40, cardTop + 39, &FreeSans12pt7b, COLOR_MUTED);
 
-    String valueText = String(convertForCurrentView(views[i], rawAverages[i]), 1) +
-                        " " + getViewUnit(views[i]);
+    // Value and unit share a baseline; the pair is centered by measured width.
+    String valueText = String(convertForCurrentView(views[i], rawAverages[i]), 1);
+    String unitText = getViewUnit(views[i]);
+    int valueWidth = textWidth(valueText, &FreeSansBold18pt7b);
+    int unitWidth = textWidth(unitText, &FreeSans12pt7b);
+    int pairWidth = valueWidth + 4 + unitWidth;
+    int startX = cardX + (cardWidth - pairWidth) / 2;
+    if(startX < cardX + 10) startX = cardX + 10;
+    int baseline = cardTop + cardHeight / 2 + 14;
 
-    display.setTextSize(3);
-    display.setTextColor(accentColor);
-    int textX = cardX + (cardWidth - (int)valueText.length() * 18) / 2;
-    if(textX < cardX + 10) textX = cardX + 10;
-    display.setCursor(textX, cardTop + cardHeight / 2);
-    display.print(valueText);
+    drawText(valueText, startX, baseline, &FreeSansBold18pt7b, accentColor);
+    drawText(unitText, startX + valueWidth + 4, baseline, &FreeSans12pt7b, COLOR_MUTED);
+
+    drawText("avg of all samples", cardX + cardWidth / 2, cardTop + cardHeight - 20,
+             &FreeSans9pt7b, COLOR_MUTED, ALIGN_CENTER);
   }
-
-  // Restore frame border in case anything touched the edge pixels
-  display.drawRect(GRAPH_MARGIN, graphY, graphWidth, graphHeight, COLOR_TEXT);
 }
 
 // 3px line: the segment plus copies shifted one pixel in each axis direction.
