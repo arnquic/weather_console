@@ -206,33 +206,53 @@ void drawCloseIcon() {
 }
 
 void drawGearIcon(int cx, int cy, uint16_t color, uint16_t bgColor) {
+  // Ring
   display.fillCircle(cx, cy, GEAR_ICON_RADIUS, color);
   display.fillCircle(cx, cy, GEAR_ICON_RADIUS / 2, bgColor);
 
+  // Four teeth on the axes
   int toothSize = 4;
   display.fillRect(cx - toothSize / 2, cy - GEAR_ICON_RADIUS - toothSize / 2, toothSize, toothSize, color);
   display.fillRect(cx - toothSize / 2, cy + GEAR_ICON_RADIUS - toothSize / 2, toothSize, toothSize, color);
   display.fillRect(cx - GEAR_ICON_RADIUS - toothSize / 2, cy - toothSize / 2, toothSize, toothSize, color);
   display.fillRect(cx + GEAR_ICON_RADIUS - toothSize / 2, cy - toothSize / 2, toothSize, toothSize, color);
+
+  // Four diagonal teeth
+  int d = (GEAR_ICON_RADIUS * 7) / 10 + 1;
+  display.fillCircle(cx - d, cy - d, 2, color);
+  display.fillCircle(cx + d, cy - d, 2, color);
+  display.fillCircle(cx - d, cy + d, 2, color);
+  display.fillCircle(cx + d, cy + d, 2, color);
+}
+
+// 2x2 grid icon for the Dashboard row
+static void drawGridIcon(int cx, int cy, uint16_t color) {
+  display.fillRoundRect(cx - 10, cy - 10, 9, 9, 2, color);
+  display.fillRoundRect(cx + 1,  cy - 10, 9, 9, 2, color);
+  display.fillRoundRect(cx - 10, cy + 1,  9, 9, 2, color);
+  display.fillRoundRect(cx + 1,  cy + 1,  9, 9, 2, color);
 }
 
 void drawDrawer() {
   int graphY = TITLE_HEIGHT + NAV_HEIGHT + GRAPH_MARGIN;
   int graphHeight = SCREEN_HEIGHT - graphY - GRAPH_MARGIN;
   int rowHeight = graphHeight / 5;
+  const int iconCx = 30;
+  const int barWidth = 4;
 
-  display.fillRect(0, graphY, DRAWER_WIDTH, graphHeight, COLOR_NAV_BG);
+  display.fillRect(0, graphY, DRAWER_WIDTH, graphHeight, COLOR_SURFACE);
 
-  // Row 0: Dashboard - plain label, no per-view accent color (Dashboard
-  // has no single ViewMode to color itself with).
-  bool dashboardActive = (currentScreen == SCREEN_DASHBOARD);
-  display.fillRect(0, graphY, DRAWER_WIDTH, rowHeight,
-                    dashboardActive ? COLOR_BUTTON_ACTIVE : COLOR_BUTTON_BG);
-  display.drawRect(0, graphY, DRAWER_WIDTH, rowHeight, COLOR_TEXT);
-  display.setTextSize(2);
-  display.setTextColor(dashboardActive ? COLOR_NAV_ACTIVE : COLOR_TEXT);
-  display.setCursor(20, graphY + rowHeight / 2 - 8);
-  display.print("Dashboard");
+  // Row 0: Dashboard (no single view color; uses the neutral accent)
+  {
+    int rowY = graphY;
+    bool active = (currentScreen == SCREEN_DASHBOARD);
+    uint16_t bg = active ? COLOR_SURFACE_ACTIVE : COLOR_SURFACE;
+    uint16_t fg = active ? COLOR_TEXT : COLOR_MUTED;
+    display.fillRect(0, rowY, DRAWER_WIDTH, rowHeight, bg);
+    if(active) display.fillRect(0, rowY, barWidth, rowHeight, COLOR_PILL_ACTIVE);
+    drawGridIcon(iconCx, rowY + rowHeight / 2, fg);
+    drawText("Dashboard", 54, rowY + rowHeight / 2 + 7, &FreeSans12pt7b, fg);
+  }
 
   ViewMode views[3] = { VIEW_TEMP, VIEW_HUMIDITY, VIEW_PRESSURE };
 
@@ -242,34 +262,24 @@ void drawDrawer() {
     uint16_t accentColor = getViewColor(views[i]);
 
     display.fillRect(0, rowY, DRAWER_WIDTH, rowHeight,
-                      active ? COLOR_BUTTON_ACTIVE : COLOR_BUTTON_BG);
-    display.drawRect(0, rowY, DRAWER_WIDTH, rowHeight,
-                      active ? accentColor : COLOR_TEXT);
-
-    display.setTextSize(2);
-    display.setTextColor(active ? COLOR_NAV_ACTIVE : COLOR_TEXT);
-    display.setCursor(20, rowY + rowHeight / 2 - 8);
-    display.print(getViewLabel(views[i]));
+                     active ? COLOR_SURFACE_ACTIVE : COLOR_SURFACE);
+    if(active) display.fillRect(0, rowY, barWidth, rowHeight, accentColor);
+    display.fillCircle(iconCx, rowY + rowHeight / 2, 5, accentColor);
+    drawText(getViewLabel(views[i]), 48, rowY + rowHeight / 2 + 7,
+             &FreeSans12pt7b, active ? COLOR_TEXT : COLOR_MUTED);
   }
 
-  // Settings row (5th row) - no accent color of its own, so it uses the
-  // plain active/inactive styling plus a gear icon to stand out.
-  int settingsRowY = graphY + 4 * rowHeight;
-  bool settingsActive = (currentScreen == SCREEN_SETTINGS);
-  uint16_t settingsBg = settingsActive ? COLOR_BUTTON_ACTIVE : COLOR_BUTTON_BG;
-  uint16_t settingsFg = settingsActive ? COLOR_NAV_ACTIVE : COLOR_TEXT;
-
-  display.fillRect(0, settingsRowY, DRAWER_WIDTH, rowHeight, settingsBg);
-  display.drawRect(0, settingsRowY, DRAWER_WIDTH, rowHeight, COLOR_TEXT);
-
-  int gearCx = 20 + GEAR_ICON_RADIUS;
-  int gearCy = settingsRowY + rowHeight / 2;
-  drawGearIcon(gearCx, gearCy, settingsFg, settingsBg);
-
-  display.setTextSize(2);
-  display.setTextColor(settingsFg);
-  display.setCursor(gearCx + GEAR_ICON_RADIUS + 10, settingsRowY + rowHeight / 2 - 8);
-  display.print("Settings");
+  // Settings row (5th row)
+  {
+    int rowY = graphY + 4 * rowHeight;
+    bool active = (currentScreen == SCREEN_SETTINGS);
+    uint16_t bg = active ? COLOR_SURFACE_ACTIVE : COLOR_SURFACE;
+    uint16_t fg = active ? COLOR_TEXT : COLOR_MUTED;
+    display.fillRect(0, rowY, DRAWER_WIDTH, rowHeight, bg);
+    if(active) display.fillRect(0, rowY, barWidth, rowHeight, COLOR_PILL_ACTIVE);
+    drawGearIcon(iconCx, rowY + rowHeight / 2, fg, bg);
+    drawText("Settings", 54, rowY + rowHeight / 2 + 7, &FreeSans12pt7b, fg);
+  }
 }
 
 struct SettingRow {
