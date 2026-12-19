@@ -46,13 +46,6 @@
 #define COLOR_PRESSURE_LINE 0x6D5F     // #6CA8FF
 #define COLOR_PILL_ACTIVE 0x6D5F       // selected pill / active Dashboard+Settings accent
 
-// Legacy colors, removed once every screen is migrated
-#define COLOR_TITLE_BG 0x001F
-#define COLOR_NAV_BG 0x4208
-#define COLOR_BUTTON_BG 0x528A
-#define COLOR_BUTTON_ACTIVE 0x001F
-#define COLOR_NAV_ACTIVE 0xFFE0
-
 // View modes
 enum ViewMode { VIEW_TEMP, VIEW_HUMIDITY, VIEW_PRESSURE };
 
