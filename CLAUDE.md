@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Monorepo for a two-part Arduino weather system, connected through Arduino IoT Cloud:
 
 - **`weather_station/`** — sensor node. Reads temperature/humidity/pressure/light (or illuminance/UV on the ENV Shield) and publishes them to IoT Cloud. Runs on an MKR board (IoT Carrier or ENV Shield).
-- **`weather_console/`** — touchscreen display. Receives those readings from IoT Cloud and renders an interactive history graph. Runs on an Arduino Giga with Giga Display (fqbn `arduino:mbed_giga:giga`).
+- **`weather_console/`** — touchscreen display. Receives those readings from IoT Cloud and renders a touch-scrubbable history graph. Runs on an Arduino Giga with Giga Display (fqbn `arduino:mbed_giga:giga`).
 
 **Each subfolder has its own `README.md` with its architecture, build commands, and app-specific rules. Read the README of the app you are changing before editing it.** Keep app-specific instructions in those READMEs, not in this file.
 
