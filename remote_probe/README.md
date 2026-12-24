@@ -1,6 +1,6 @@
-# weather_station
+# remote_probe
 
-Arduino sketch that reads environmental sensors and publishes them to Arduino IoT Cloud, where [`../weather_console`](../weather_console) picks them up. It supports two boards, selected at compile time.
+Arduino sketch that reads environmental sensors and publishes them to Arduino IoT Cloud, where [`../console`](../console) picks them up. It supports two boards, selected at compile time.
 
 ## Choosing a board
 
@@ -15,7 +15,7 @@ Temperature is read in °F on both boards.
 
 ## Layout
 
-- `weather_station.ino` — `setup()` connects to IoT Cloud (blocking until connected), then calls `initSensors()`/`initOutput()`; `loop()` runs `ArduinoCloud.update()`, `updateSensors()`, `updateOutput()`.
+- `remote_probe.ino` — `setup()` connects to IoT Cloud (blocking until connected), then calls `initSensors()`/`initOutput()`; `loop()` runs `ArduinoCloud.update()`, `updateSensors()`, `updateOutput()`.
 - `cloud_properties.h` — declares the cloud properties (global variables) and `init_cloud_properties()`. All properties are read-only and published on change. The console expects `temp`, `humidity`, `pressure`, and `light_alpha`, so renaming these breaks it.
 - `sensors.h` / `output.h` — the board-independent interface; implemented per board by `sensors_carrier.cpp` / `sensors_env.cpp` and `output_carrier.cpp` / `output_env.cpp`. Each `.cpp` is wrapped in `#if defined(BOARD_...)`, so only the selected board's code is compiled.
 - `carrier_hardware.h` — Carrier hardware include/instance shared by the Carrier sources.
@@ -29,5 +29,5 @@ Temperature is read in °F on both boards.
 Run from the repo root, using the fqbn for your MKR board (see `arduino-cli board list`):
 
 ```
-arduino-cli compile --fqbn <fqbn> weather_station
+arduino-cli compile --fqbn <fqbn> remote_probe
 ```
